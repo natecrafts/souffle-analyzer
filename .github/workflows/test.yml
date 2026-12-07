@@ -12,16 +12,40 @@ permissions:
 
 jobs:
   lint:
-    uses: nathanwn/workflows/.github/workflows/tox.yml@46f87a62e7c43be8de7917ac94c794a115593ff9  # v0.7.0
-    with:
-      os: '["ubuntu-latest"]'
-      env: '["pre-commit"]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8  # v5.0.0
+      - uses: actions/setup-python@e797f83bcb11b83ae66e0230d6156d7c80228e7c  # v6.0.0
+        with:
+          python-version: '3.14'
+          architecture: x64
+      - run: python -m pip install --upgrade pip
+      - run: python -m pip install tox
+      - name: Run pre-commit
+        run: tox -e pre-commit
 
   test:
-    uses: nathanwn/workflows/.github/workflows/tox.yml@46f87a62e7c43be8de7917ac94c794a115593ff9  # v0.7.0
-    with:
-      os: '["ubuntu-latest", "windows-latest", "macos-15"]'
-      env: '["py311", "py312", "py313", "py314"]'
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-15]
+        env: [py311, py312, py313, py314]
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8  # v5.0.0
+      - uses: actions/setup-python@e797f83bcb11b83ae66e0230d6156d7c80228e7c  # v6.0.0
+        with:
+          python-version: |
+            ${{
+              matrix.env == 'py311' && '3.11' ||
+              matrix.env == 'py312' && '3.12' ||
+              matrix.env == 'py313' && '3.13' ||
+                                       '3.14'
+            }}
+          architecture: x64
+      - run: python -m pip install --upgrade pip
+      - run: python -m pip install tox
+      - name: Test
+        run: tox -e ${{ matrix.env }}
 
   test-parser:
     runs-on: ubuntu-latest
